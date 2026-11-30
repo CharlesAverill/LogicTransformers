@@ -6,6 +6,10 @@
     semantics ([enc_semB]), so every bottom-face validity of an Imp triple
     equals that of its encoding ([enc_cvalid_bot]).
 
+    [imp_bot_translation]: the same facts packaged as a verified
+    translation for the ⊥ face ([Core.Translation]);
+    [enc_cvalid_bot_generic] rederives [enc_cvalid_bot] from it.
+
     Proof structure: induction on the program, so that subprograms come
     with ordinary induction hypotheses. Coinduction is needed only for
     [while], where the loop can iterate forever.
@@ -17,7 +21,7 @@ From LogicTransformers.Imp Require Import Syntax BigStep Diverge Lang LangBot.
 From LogicTransformers.Imp Require Import Hoare.
 From LogicTransformers.Framework Require Import
   Language ProgramLogic Cube Relational.
-From LogicTransformers.Core Require Import Kernel KernelBot ImpCore.
+From LogicTransformers.Core Require Import Kernel KernelBot ImpCore Translation.
 
 Notation ikdiv := (kdiv iact_sem).
 
@@ -108,4 +112,29 @@ Theorem enc_cvalid_bot : forall d p a (P Q : option state -> Prop) c,
 Proof.
   intros d p a P Q c. rewrite !cvalid_cvr. simpl.
   split; apply cvr_transfer; intros o o'; rewrite enc_semB; split; auto.
+Qed.
+
+(** ** Imp as a verified translation, on both faces *)
+
+Definition imp_translation : Translation iact_sem com ceval :=
+  mkTranslation enc enc_correct.
+
+Definition imp_bot_translation
+  : BotTranslation iact_sem com ceval diverges :=
+  mkBotTranslation imp_translation enc_diverges.
+
+(** [ImpBot]'s relation is the generic one built from runs and
+    divergence. *)
+Lemma semB_withBot : forall c o o',
+    semB c o o' <-> withBot ceval diverges c o o'.
+Proof. intros c [s |] [s' |]; simpl; tauto. Qed.
+
+Theorem enc_cvalid_bot_generic : forall d p a (P Q : option state -> Prop) c,
+    cvalid d p a (@mkTriple ImpBot P c Q) <->
+    cvalid d p a (@mkTriple (KLangB iact_sem) P (enc c) Q).
+Proof.
+  intros d p a P Q c.
+  rewrite <- (btr_cvalid iact_sem _ _ _ imp_bot_translation).
+  rewrite !cvalid_cvr. simpl.
+  split; apply cvr_transfer; intros o o'; rewrite semB_withBot; tauto.
 Qed.

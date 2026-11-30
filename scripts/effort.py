@@ -21,6 +21,8 @@ LANGUAGES = [
     ("Rely/guarantee validity (as a step relation)",
      ["ParImp/RGGenerated.v"]),
     ("Error outcomes (O'Hearn's two-outcome semantics)", ["Core/Errors.v"]),
+    ("Mem (registers, one global memory, faults, procedures)",
+     ["Examples/Mem/Lang.v"]),
 ]
 
 # One published logic written by hand: its rules, soundness and

@@ -13,6 +13,7 @@ A language supplies its syntax, its semantics and a translation into the core. A
 | Adversarial language (two parties, channels) | `Adversarial/AL.v`, `Adversarial/Interleaving.v` | 470 |
 | Rely/guarantee validity (as a step relation) | `ParImp/RGGenerated.v` | 221 |
 | Error outcomes (O'Hearn's two-outcome semantics) | `Core/Errors.v` | 310 |
+| Mem (registers, one global memory, faults, procedures) | `Examples/Mem/Lang.v` | 193 |
 
 ## One logic, by hand
 

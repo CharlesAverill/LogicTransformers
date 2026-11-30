@@ -89,6 +89,7 @@ for those hand-written pools. Nothing outside `ImpCube/` imports it;
 | `theories/Core/SmallStepCore.v` | Any small-step language is a core instance: `senc p = load p; while not done do step`, with runs and divergence preserved (`senc_run`, `senc_div`) and every cube validity transferred on both faces (`senc_cvalid`, `senc_cvalid_bot`) |
 | `theories/Core/StepCore.v` | Any step relation is a core instance, with no requirement that finished programs are stuck: a *segment* `(p, q)` runs from residual `p` to residual `q`, encoded as `load p; step*; assume (residual = q)` (`segenc_run`), with every ordinary-face validity transferred (`segenc_cvalid`). Rules for segments in any IL record, for every step relation: composition (`sprov_trans`), one step (`sprov_step`), and transfer of a triple from another language along an inclusion of relations (`sprov_embed`, the monotonicity of IL); and Hoare rules for segments: a configuration invariant (`hsprov_inv`) and transfer along the opposite inclusion (`hsprov_embed`, the antitonicity of HL) |
 | `theories/Core/ImpCoreBot.v` | The Imp encoding preserves divergence (`enc_diverges`), hence all bottom-face validities (`enc_cvalid_bot`) |
+| `theories/Core/Translation.v` | The interface for entering the core. A `Translation` preserves terminating runs and transfers every validity on the ordinary face (`tr_cvalid`). A `BotTranslation` also preserves divergence, and only it transfers validity on the ⊥ face (`btr_cvalid`). The core's atoms always terminate, so a translation that hides a possibly-divergent loop inside an atom cannot prove divergence preserved and cannot use the ⊥ face. Imp is an instance (`imp_bot_translation`, `enc_cvalid_bot_generic`) |
 | `theories/ImpCube/ImpInstances.v` | Imp's top-face rules are derived rules of the generator |
 | `theories/ImpCube/ImpInstancesBot.v` | Imp's bottom-face rules are derived rules of the bottom-face generator |
 | `theories/ParImp/ParImp.v` | Concurrent Imp: Imp with `p1 ∥ p2`, interleaving small-step semantics (unfair scheduler), `ParImp`/`ParImpB` and the encoding `penc` with its transfer theorems; `<{ }>` syntax in `pcom_scope` |
@@ -109,6 +110,17 @@ for those hand-written pools. Nothing outside `ImpCube/` imports it;
 | `theories/Adversarial/AL.v` | Vanegue's adversarial logic, single thread: victim/adversary states with stores and channels, atoms run in a mode (assign, rand, read, write, `adv_assert`), commands with `local`. Only the language is defined: the logic is the generated IL record `ALv` (`al_valid_iff`), with the other corners alongside (`ALsil`, `ALhl`), and Vanegue's rules are lemmas (`al_assign`, `al_read`, `al_write`, `al_adv_success`, `al_local`, ...) |
 | `theories/Adversarial/Interleaving.v` | Victim against adversary: small steps of either side and channel transfers, entered into the core as segments (`Core/StepCore.v`). The logic is the generated IL record `AILv`, sound and complete (`ail_iff`); its rules are the generic segment rules of `Core/StepCore.v`, and the language supplies only facts about its steps (`thread_l`, `prefix_r`, `com_va`, ...); ILAL's interleaving rules also hold (`ail_refl`, `ail_trans`, `ail_step_l`, `ail_com`, ...); `attack` states that an adversary can reach an outcome |
 | `theories/Adversarial/Game.v` | Games are not corners: a validity where the adversary's choices are existential and the victim's universal is not a function of the program's relation (`game_not_relational`), so no corner of the cube expresses it (`game_not_a_corner`) |
+| `theories/Examples/Unreachable.v` | Verscht and Kaminski's unreachability logics in use: for `x := 2 * x`, every odd state is unreachable; triples for `aslp` and `dsp` are derived in the generated logics of the inverse-with-unreachability language and turned into their statements by `taxonomy_in_cube` (`aslp_example`, `dsp_example`) |
+| `theories/Examples/Mem/Lang.v` | Mem, an imperative language over one global memory: integer registers, a flat memory of `N` cells, load and store atoms, `assert`, `havoc`, non-recursive procedure calls; out-of-bounds access faults. A core instance, so all its logics are generated; a run changes only the registers the command writes (`kev_frame`) |
+| `theories/Examples/Mem/Rules.v` | Mem's rules in its generated total-correctness logic (no faults, no divergence): atoms, sequencing, conditionals, the well-founded variant rule, a pointwise rule, and the procedure rule (`tc_call`); forgetting termination gives the Hoare corner (`hl_of_tc`) |
+| `theories/Examples/Mem/VC.v` | Decorated programs (loops carry invariants and variants relative to the start of the enclosing iteration, calls carry specifications) and a verified VC generator: sound for every generated total-correctness logic of Mem, each case one rule (`vc_sound`, `spec_of_vc`) |
+| `theories/Examples/Mem/Segments.v` | Sorted segments, permutations of segments (`perm_swap`), membership and frames, as facts about functions on integers |
+| `theories/Examples/Mem/Sort.v`, `Dedup.v`, `BSearch.v` | Insertion sort (`sort_spec`), in-place removal of duplicates from a sorted segment (`dedup_spec`), and binary search (`bsearch_spec`), each verified once in the generated total-correctness logic |
+| `theories/Examples/Mem/BSearchRules.v` | Binary search proved again, without the VC generator or annotations: the plain program, the generated total-correctness rules applied one by one (assignment and read in `{Q[e/x]} x := e {Q}` form, the conditional, sequencing, consequence), and the variant rule given the invariant and variant as arguments (`bsearch_spec_rules`); also as one plain triple `tc bsearch_pre bsearch found`, since the search changes neither memory nor `b`, `len`, `key` (`bsearch_total`) |
+| `theories/Examples/Mem/Main.v` | A program that sorts and dedups a data segment into a set, then answers a batch of membership queries into an answer segment; verified from the three specifications at its calls (`main_spec`), and in the generated Hoare logic by forgetting termination (`main_partial`) |
+| `theories/Examples/Mem/Bug.v` | The `lo <= hi` off-by-one in binary search: from every state where the segment ends at the end of memory and the key exceeds every element, the generated incorrectness logic proves the out-of-bounds fault reachable (`bug_faults`) |
+| `theories/Examples/Mem/Diverge.v` | The same off-by-one search can also loop forever: when the key is at most every element, it keeps setting `hi := mid` with `lo = 0`, and once `lo = hi` it never leaves the loop. In the generated IL with nontermination, divergence is reachable from every such state (`bug_diverges`), by the coinvariant rule `ilb_diverge` and the single-state IL⊥ rules. That needs one IL⊥ triple per starting state, since an IL precondition is existential; the same claim is one plain triple of SIL with nontermination (`pre⊥ ⊇`: every state of the precondition can reach the post), proved with `silb_diverge` (`bug_diverges_sil`) |
+| `theories/Examples/Mem/Necessary.v` | Mem's generated necessary-condition logic: exact pre-images through loop-free code from the NC rules (`npre_sound`); the off-by-one search can fault only if `b < 0` or `b + len >= N`, with a backward loop invariant (`bug_fault_necessary`), bracketing `bug_faults` from the other side; any Hoare triple gives the complemented NC triple by the complement and Galois edges (`nc_of_hl`), so the correct search faults only outside its precondition (`bsearch_fault_necessary`) |
 | `theories/Examples/Vanegue.v` | Vanegue's three examples, derived rule by rule in the generated logics: the trivial case (`example1_attack`), a round of the oscillating bit protocol (`obt_round_success`), equivalence testing (`eqtest_attack`) |
 | `theories/Equivalence/Core.v` | For the core language with any atoms, the generated logic at each of the 16 corners proves exactly what the textbook logic at that corner proves (`gen_text_cube`) |
 | `theories/Equivalence/ImpHL.v` | Textbook Hoare logic for Imp (`hoare_proof`) proves exactly what the generated Hoare logic proves of the encoded program (`hoare_iff_generated`) |
@@ -941,6 +953,108 @@ obstructions that his method sidesteps. Findings so far:
       could be extended with a new symbol for unreachability, dual to ⊥.
       No new symbol is needed: inversion and the existing ⊥ suffice.
     - Two of the sixteen use `classic`; the rest are constructive.
+
+### Remarks on the paper
+
+Checked against both the POPL version and the 66-page full version
+(Zenodo 10439109). Cousot's posted correction (`popl24correction.pdf` on
+his site) concerns eq. (25) only; neither remark below appears in it, and
+a web search found no other report of them.
+
+1. **Two Galois lines in Fig. 3 join the wrong corners.** The dashed lines
+   13 ↔ 15 (`pre ⊇`, SIL ↔ `p̃ost ⊆`) and 19 ↔ 21 (the same on the ⊥ face)
+   should be 11 ↔ 16 (`pre ⊆`, NC ↔ `p̃ost ⊇`) and 17 ↔ 22. The text is
+   right: eq. (39b) is `pre(r)Q ⊆ P ⟺ Q ⊆ p̃ost(r)P`, and appendix D.5
+   shows `p̃ost ⊆` is incorrectness logic on complements, so the drawn line
+   would make IL and SIL equivalent. They are not even the same theory:
+   for the empty relation, SIL holds of `P = Q = ∅` and `p̃ost ⊆` does not.
+   `ucorr_iff_group` (`Framework/Uniform.v`) proves the two corners are in
+   different variance groups. Each drawn endpoint is the other stub at the
+   correct vertex, so this looks like one slip, copied to the ⊥ face.
+   The figure is otherwise laid out as here: pre/post left/right, ⊥ face
+   below, the dual face behind, the `⊆` stub upper-left and `⊇` lower-right
+   (except at `p̃ost`, whose `⊆` stub is drawn upper-right).
+2. **The nontermination premise of rule (62) has its inclusions
+   reversed.** In §II.8.2, (61) and (62) require `pre(⟦B⟧;⟦S⟧ᵉ)(J) ⊆ J`
+   and `B ∩ R_ℓ ⊆ J ∧ P_ℓ ⊆ J`. That is an invariant condition, not a
+   coinvariant one, and it is unsound: for `while(false) S` take
+   `R_ℓ = ∅` and `J = Σ⊥`; every premise holds, and the rule concludes that
+   every state can diverge. The intended premise is `J ⊆ B ∩ pre(⟦S⟧ᵉ)(J)`
+   with `P_ℓ ⊆ J`. The full version's appendix (pp. 7:64 to 7:66) shows the
+   source: applying "the dual of Th. II.3.4", it keeps the original
+   inclusions (`pre(X){⊥} ⊆ J ⇒ …`) instead of reversing them, and writes
+   hypothesis (4) as `J ⊆ P` while the summary uses `P_ℓ ⊆ J`.
+   `silb_diverge` (`Core/RulesBot.v`) has the correct, coinvariant form.
+3. **Rule (55) cannot be read as printed.** Its variant premise quantifies
+   over the loop invariant `I` itself (`∀⟨σ̲, σ'⟩ ∈ I. ν(σ̲) ≻ ν(σ')`), which
+   contains the initial pairs `⟨σ, σ⟩`, so it can never hold. It is
+   presumably a decrease per iteration, which is what `hlb_while_total`
+   requires. This would make the printed rule incomplete, not unsound.
+
+**What the paper has that is not here.**
+- `break`, and specifications `{P} S {ok: Q, br: T}`, which the paper's two
+  worked logics (§II.8) use. The nearest thing here is O'Hearn's ok/error
+  outcomes (`Core/Errors.v`).
+- Relational (Manna-style) logics, nodes 1 to 6 of Fig. 1. The cube here is
+  the assertional one; the paper's equivalence via auxiliary variables is
+  not formalised.
+- The general fixpoint theorems II.2.1, II.2.3, II.3.4, II.3.6, II.3.8 and
+  II.3.10 to II.3.13. Specific instances are used instead: per-construct
+  equations, ω-indexed rules (enough, since `post` and `pre` preserve
+  unions), coinduction for divergence, and well-founded variants.
+- The termination abstractions (15), (18) and (21) as Galois connections.
+  The ⊥ face is a separate language here, reached by regeneration.
+- Combinations of logics (§I.3.15 and §I.3.16) and the factorial examples.
+
+One representational difference: on the ⊥ face, ⊥ may appear as an input
+state (it maps only to ⊥), whereas Cousot's preconditions range over
+proper states. It changes nothing when preconditions exclude ⊥.
+
+### Related: Wickerson's Hoare cube
+
+John Wickerson's blog post *The Hoare Cube* (4 Dec 2024) draws a simpler
+three-axis cube (may/must, forward/backward, over/under), with Cousot's
+Fig. 3 as its starting point.
+- **His cube is the top face here.** Direction is post/pre (`sp(Q,c⁻¹) =
+  pre Q`) and approximation is the order. His may/must is polarity, except
+  that on the must side his "over" is our `⊇` (`sp(¬P,c) ⊆ ¬Q ⟺ Q ⊆ p̃ost P`).
+- **His two kinds of edge are the two kinds of translation here.** Solid
+  lines ("equal semantics") are the Galois edges. Dashed lines ("equivalent
+  semantics": a bijection on triples carrying proofs across) are rule
+  translations. His `f₁` (negate both assertions, PC ≡ NC) is complement
+  then Galois; his `f₂` (`{P}c{Q} ↦ {Q}c⁻¹{P}`, IL ≡ SIL) is inversion. He
+  uses `f₂` to obtain SIL's rules from IL's without a soundness proof,
+  which is the use case of a rule translation, stated informally.
+- **He leaves two questions open that are answered here.**
+  - "Cousot seems to identify four dimensions … I haven't understood what
+    his fourth one is." It is the termination abstraction `α⊥`, the
+    vertical edges of Fig. 3, which his cube (with no ⊥) leaves out.
+  - Whether all over-approximate corners, and all under-approximate ones,
+    are really "equivalent". `ucorr_iff_group`: the four over-approximate
+    corners are one variance group; the under-approximate ones are two
+    (IL with `p̃ost ⊆`, SIL with `p̃re ⊆`), related only by inversion, which
+    changes the program (`no_ucorr_IL_SIL`).
+- **His caveats are obstructions here.** `f₂` needs the inverse program;
+  `f₁` needs negation, which is classical (the complement translation uses
+  `classic`) and fails for separation logic's frame rule in incorrectness
+  form (`Separation/Heap.v`).
+- His two unnamed logics, `???` and `¿¿¿`, are `p̃re ⊆` (Cousot's 12) and
+  `p̃ost ⊆` (Cousot's 15).
+
+### Galois connection or complement
+
+Two different equivalences relate corners, and the figure needs both.
+- **Complement** relates `τ ⊑` to `τ̃` with the opposite order, on negated
+  assertions: `τ(X) ⊆ Y ⟺ τ̃(¬X) ⊇ ¬Y`. It exists for all eight pairs,
+  keeps the transformer family (post with p̃ost, pre with p̃re), and needs
+  classical logic. These are the depth edges of the figure.
+- **Galois** relates the same `(P, Q)` at two corners through an
+  adjunction: `post(P) ⊆ Q ⟺ P ⊆ p̃re(Q)` and `pre(Q) ⊆ P ⟺ Q ⊆ p̃ost(P)`.
+  Both sides unfold to one `∀∀` formula, curried differently, and the step
+  is constructive. Only the four over-approximate corners have a partner:
+  `post` and `pre` are lower adjoints, so they can cross `⊆` only from the
+  left, and SIL (`P ⊆ pre Q`) and IL (`Q ⊆ post P`) are `∀∃` statements with
+  no Galois partner. These are the face diagonals of the figure.
 
 ## Building
 

@@ -95,6 +95,8 @@ middle; `funext` is functional extensionality.
 
 | Claim | Theorem | File | Axioms |
 |---|---|---|---|
+| A verified translation transfers every validity on the ordinary face | `tr_cvalid` | `theories/Core/Translation.v` | none |
+| The bottom face needs a translation that also preserves divergence; then every validity transfers | `btr_cvalid` | `theories/Core/Translation.v` | none |
 | Imp's translation preserves terminating runs | `enc_correct` | `theories/Core/ImpCore.v` | none |
 | Imp's translation preserves divergence | `enc_diverges` | `theories/Core/ImpCoreBot.v` | none |
 | Imp's big-step divergence is infinite small-step reduction | `diverges_iff_sdiverges` | `theories/Imp/DivergeEquiv.v` | classic |
@@ -150,6 +152,21 @@ middle; `funext` is functional extensionality.
 | Vanegue's example 2: a round of the oscillating bit protocol | `obt_round_success` | `theories/Examples/Vanegue.v` | classic |
 | Vanegue's example 3: two services quote the same price for a large order | `eqtest_attack` | `theories/Examples/Vanegue.v` | classic |
 | Swapping two heap cells, with the frame rule and small axioms | `swap_correct` | `theories/Separation/Swap.v` | funext |
+| Unreachability, derived in a generated logic: aslp(x <= 3) of doubling | `aslp_example` | `theories/Examples/Unreachable.v` | classic |
+| ... and dsp: even states up to 6 are reached, only from x <= 3 | `dsp_example` | `theories/Examples/Unreachable.v` | classic |
+| Mem, a language over one global memory: a VC generator sound for its generated total-correctness logics | `vc_sound` | `theories/Examples/Mem/VC.v` | none |
+| ... insertion sort: terminates, never faults, sorts, permutes, frames | `sort_spec` | `theories/Examples/Mem/Sort.v` | none |
+| ... in-place dedup of a sorted segment: strictly sorted, same values | `dedup_spec` | `theories/Examples/Mem/Dedup.v` | none |
+| ... binary search: answers membership, leaves memory unchanged | `bsearch_spec` | `theories/Examples/Mem/BSearch.v` | none |
+| ... binary search again, rule by rule with no annotations: the invariant and variant are arguments to the loop rule | `bsearch_spec_rules` | `theories/Examples/Mem/BSearchRules.v` | none |
+| ... and as one plain total-correctness triple, with an invariant about the current state only | `bsearch_total` | `theories/Examples/Mem/BSearchRules.v` | none |
+| ... a sorted set and a batch of queries, from the three specifications | `main_spec` | `theories/Examples/Mem/Main.v` | none |
+| ... the same in the generated Hoare logic, by forgetting termination | `main_partial` | `theories/Examples/Mem/Main.v` | none |
+| ... an off-by-one in binary search faults from every triggering input, in the generated IL | `bug_faults` | `theories/Examples/Mem/Bug.v` | none |
+| ... and it can fault only when the cell past the segment is outside memory, in the generated NC logic | `bug_fault_necessary` | `theories/Examples/Mem/Necessary.v` | none |
+| ... the correct search faults only outside its precondition: NC from its Hoare spec by complement and Galois edges | `bsearch_fault_necessary` | `theories/Examples/Mem/Necessary.v` | classic |
+| ... and it can loop forever when the key is at most every element, in the generated IL with nontermination | `bug_diverges` | `theories/Examples/Mem/Diverge.v` | none |
+| ... and every such state can loop forever: one plain triple of the generated SIL with nontermination | `bug_diverges_sil` | `theories/Examples/Mem/Diverge.v` | none |
 | Message passing is correct from f = 0 | `mp_correct` | `theories/Examples/ParExample.v` | none |
 | The message-passing reader can be starved | `mp_starvation` | `theories/Examples/ParExample.v` | classic |
 | A lost update refutes the intended Hoare triple | `race_not_correct` | `theories/Examples/RaceExample.v` | classic, funext |
