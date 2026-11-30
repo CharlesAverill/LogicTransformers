@@ -9,6 +9,8 @@ transformations. Starting from any one vertex, you could then reach the
 others, and each transformation would come with proofs that it preserves
 soundness and/or completeness wherever that holds.
 
+[Presentation slides](https://charles.systems/teaching/LogicTransformers)
+
 ## Layout
 
 Two routes build the cube. The generic route (`Core/`,
